@@ -6,7 +6,7 @@ Hệ thống dùng RAG (retrieval-augmented generation, thuật ngữ của Lewi
 
 > Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý. Câu trả lời do mô hình ngôn ngữ (AI) tạo ra, có thể sai; hãy đối chiếu với nguyên văn Điều/Khoản được trích.
 
-**Trạng thái:** xong Tuần 1 (dữ liệu và chunking) và nửa đầu Tuần 2 (Qdrant và truy xuất dense). Phần sinh câu trả lời có trích dẫn (lệnh `ask`) đã có mã và test đơn vị nhưng chưa chạy với nhà cung cấp LLM thật, chưa đo chất lượng hay độ trễ; Tuần 2 chưa được xác nhận là xong. Kế hoạch chi tiết xem tại [KE_HOACH_RAG.md](KE_HOACH_RAG.md).
+**Trạng thái:** xong Tuần 1–4: dữ liệu và chunking, Qdrant và truy xuất dense, lệnh `ask` sinh câu trả lời có trích dẫn, bộ đánh giá 127 câu cùng baseline dense, và thử nghiệm hybrid search cùng promotion số Điều (Tuần 4 giữ dense, bật promotion). Chất lượng câu trả lời của `ask` chưa được đo: các lần chạy thật ngày 15/11/2026 chỉ là kiểm tra bằng mắt; phép đo thuộc Tuần 5. Kế hoạch chi tiết xem tại [KE_HOACH_RAG.md](KE_HOACH_RAG.md).
 
 ## Cách chạy
 
