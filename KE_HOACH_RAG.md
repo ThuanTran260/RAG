@@ -112,10 +112,10 @@ Trước khi nạp, **kiểm tra tình trạng hiệu lực** của từng văn 
 - **Kết quả:** con số baseline đầu tiên. Từ đây mọi thay đổi đều phải đo lại
 
 ### Tuần 4 — Hybrid search
-- [ ] Thêm sparse vector (từ bge-m3 hoặc BM25) vào Qdrant
-- [ ] Kết hợp kết quả dense + sparse bằng Reciprocal Rank Fusion (RRF)
-- [ ] Xử lý truy vấn chứa số điều ("Điều 24 quy định gì?") bằng lọc metadata
-- **Kết quả:** bảng so sánh dense / sparse / hybrid
+- [x] Thêm sparse vector (từ bge-m3 hoặc BM25) vào Qdrant
+- [x] Kết hợp kết quả dense + sparse bằng Reciprocal Rank Fusion (RRF)
+- [x] Xử lý truy vấn chứa số điều ("Điều 24 quy định gì?") bằng lọc metadata
+- **Kết quả:** bảng so sánh dense / sparse / hybrid (README, mục Tuần 4). Chốt giữ dense và bật promotion số Điều, tức lọc metadata theo số Điều rồi đưa các chunk đó lên đầu chứ không lọc cứng
 
 ### Tuần 5 — Reranking và cải thiện chunking
 - [ ] Thêm reranker cho top 20–30 kết quả
@@ -230,6 +230,16 @@ RAG/
 - Query rewriting: dùng LLM diễn đạt lại câu hỏi đời thường thành ngôn ngữ pháp lý trước khi tìm
 - Fine-tune embedding trên cặp câu hỏi – điều luật
 - Trang thống kê: câu hỏi phổ biến, tỉ lệ đánh giá hữu ích, độ trễ trung bình
+
+### Việc phải làm khi thêm văn bản luật thứ hai
+
+Ghi ngày 06/12/2026, khi đánh giá lại các quyết định D1, D2, D3 và D7 của Tuần 4 ([spec Tuần 4](docs/superpowers/specs/2026-11-26-week4-hybrid-design.md), mục 10). Corpus hiện chỉ có Bộ luật Lao động nên D1, D2 và D3 giữ nguyên; riêng D7 nay đã commit skill kèm chốt chặn một văn bản. Các việc dưới đây chỉ làm khi nạp văn bản thứ hai (ví dụ Nghị định 145/2020/NĐ-CP), và phải ghi vào spec của tuần đó trước khi đo.
+
+- **Đánh giá (D1).** Giữ pre-registration. Khi corpus lớn hơn, recall@5 mức Điều nhiều khả năng rời mức trần 1,000 và dùng lại được. `gold_articles` hiện chỉ là số Điều (`eval/questions.py`), nên phải đổi sang cặp (văn bản, Điều) và thêm chỉ số "đúng văn bản ở hạng 1", vì Điều 35 của Bộ luật và Điều 35 của Nghị định là hai Điều khác nhau. Sửa mục Eval gate trong `AGENTS.md` và đo baseline mới trên bộ câu mới; không so với baseline 127 câu `577b8392afeb`.
+- **Holdout (D2).** Khi soạn câu hỏi cho văn bản mới, chia ngay thành dev và holdout (ví dụ 70/30), commit digest của holdout và chỉ chạy holdout một lần, sau khi đã chốt cấu hình. Lý do: mỗi tuần lại nhìn cùng một bộ câu, nên sai lệch do chọn cấu hình theo bộ câu tích lũy dần.
+- **Promotion số Điều (D3).** Parser chỉ nhận số Điều trong khoảng 1–220 của Bộ luật (`app/rag/article_refs.py:98`), và bộ lọc chỉ lọc theo số Điều (`app/rag/retriever.py:204`). Khi có hai văn bản, câu "Điều 35 quy định gì?" sẽ promote cả Điều 35 của văn bản kia. Parser phải trả về cặp (`doc_id`, Điều), bộ lọc lọc thêm `doc_id` (chunk đã có trường này), và nhãn nguồn (`source_label` trong `app/rag/generate.py`) phải có tên văn bản.
+- **Câu nêu số Điều mà không nêu tên văn bản.** Chốt luật bằng pre-registration. 11/12 câu article_ref hiện tại (q092–q102) không nêu tên văn bản, chỉ q091 nêu, nên luật "không promote khi không nêu tên văn bản" sẽ tắt promotion cho gần hết nhóm này. Ba phương án cần đo: (a) mặc định là Bộ luật Lao động; (b) không promote; (c) promote Điều N của mọi văn bản, để điểm dense xếp thứ tự và nhãn nguồn ghi rõ văn bản.
+- **Skill tra cứu (D7).** `.claude/skills/labour-code-lookup/lookup.py` chỉ biết Bộ luật Lao động và dừng với mã thoát 3 khi `chunks.jsonl` có văn bản khác. Khi đó thêm tham số chọn văn bản, rồi mới đổi tên skill thành tên chung.
 
 ---
 
