@@ -87,7 +87,7 @@ Các định nghĩa sau cố định từ commit bản spec đã duyệt. Tử s
    - `invalid_answer` (`AnswerValidationError`, ghi kèm `code`);
    - `error` (`LLMError` vẫn còn sau khi đã thử lại theo 8.2).
 
-   `error` chỉ là trạng thái tạm. Khi chạy tiếp (8.2), câu `error` được chạy lại. Một lần chạy chỉ xong khi mọi câu đã có kết cục khác `error`. Nếu sau ba lượt chạy tiếp mà vẫn còn câu `error`, dừng và báo người dùng; khi đó mọi mẫu số ghi rõ "trừ n câu lỗi".
+   `error` chỉ là trạng thái tạm. Khi chạy tiếp (8.2), câu `error` được chạy lại. Một lần chạy chỉ xong khi mọi câu đã có kết cục khác `error`. Nếu sau lần chạy đầu và ba lần chạy tiếp (tổng cộng bốn lần gọi `run_answers.py`) mà vẫn còn câu `error`, dừng và báo người dùng; khi đó mọi mẫu số ghi rõ "trừ n câu lỗi".
 2. **Trích đúng Điều (M1).** Một câu in-scope `answered` tính là đúng khi có ít nhất một `CitedSource.chunk_id` thuộc một Điều trong `gold_articles`.
    - Báo hai mẫu số: số câu in-scope `answered`, và 102 câu in-scope. Trên mẫu số 102, câu `insufficient` và `invalid_answer` tính là sai.
    - Báo thêm theo nhóm direct, paraphrase và article_ref.
@@ -108,14 +108,14 @@ Các định nghĩa sau cố định từ commit bản spec đã duyệt. Tử s
 
 - **Đơn vị chấm** là một khẳng định, đi kèm toàn bộ chunk mà khẳng định đó trích (tối đa 3).
   - Model chấm thấy: câu hỏi, một khẳng định, `label` và `context_text` của các chunk được trích.
-  - `context_text` là đúng phần text mà model sinh câu trả lời đã nhận (`app/rag/prompts.py:82`). Nếu chỉ dùng `text` thì thiếu tên Điều và phần dẫn, khi đó một khẳng định đúng như "sa thải" ở `d125:k1` sẽ bị chấm oan.
+  - `context_text` là đúng phần text mà model sinh câu trả lời đã nhận (`app/rag/prompts.py:82`). Nếu chỉ dùng `text` thì thiếu tên Điều và phần dẫn, khi đó một khẳng định đúng như "sa thải" ở `d125:k1` sẽ bị chấm oan. `CitedSource.text` chỉ là `chunk.text` (`app/rag/generate.py:224`), nên `judge_batches.py` lấy `context_text` từ `data/processed/chunks.jsonl` theo `chunk_id`.
   - Model chấm không thấy: đáp án, nhóm câu, các khẳng định khác, và chunk không được trích.
 - Mỗi câu trả lời được chấm thêm một mục **đúng trọng tâm** (answer relevance). Ở mục này, model chấm thấy câu hỏi và toàn bộ khẳng định, không thấy chunk.
 - **Phạm vi chấm:**
   - bộ đóng băng: mọi khẳng định và mục đúng trọng tâm của mọi câu `answered`, kể cả câu out_of_scope đã trả lời;
   - phép thử bỏ đáp án: mọi khẳng định và mục đúng trọng tâm của câu `answered`;
   - lần chạy đối chứng (7.3) không được chấm.
-- **Đầu ra:** một dòng JSON cho mỗi đơn vị, gồm `{"unit_id", "verdict", "reason"}`. `reason` dài tối đa một câu và phải trích cụm từ của chunk làm căn cứ.
+- **Đầu ra:** một dòng JSON cho mỗi đơn vị, gồm `{"unit_id", "verdict", "reason"}`. `reason` dài tối đa một câu và phải trích cụm từ của chunk làm căn cứ. Với mục đúng trọng tâm (không có chunk), `reason` trích cụm từ của khẳng định.
 
 ### 6.2. Tiêu chí chấm khẳng định (khóa nguyên văn vào `eval/rubric.md`)
 
@@ -146,7 +146,7 @@ Các định nghĩa sau cố định từ commit bản spec đã duyệt. Tử s
 
 Một worker Opus thứ hai, có ngữ cảnh mới, chấm lại 20 khẳng định chọn ngẫu nhiên với seed cố định 5. Báo số khẳng định mà hai lần chấm ra cùng mức, trên 20. Không có ngưỡng đạt; số này chỉ để báo cáo.
 
-**Cách rút mẫu** (áp dụng cho 6.5, 6.6 và 6.7): xếp tập theo (id câu, chỉ số khẳng định), rồi rút bằng `random.Random(seed).sample(tập, n)`.
+**Cách rút mẫu** (áp dụng cho 6.5, 6.6 và 6.7): xếp tập theo (id câu, chỉ số khẳng định), hoặc theo id câu khi đơn vị là một câu (6.7), rồi rút bằng `random.Random(seed).sample(tập, n)`.
 
 ### 6.6. Người duyệt (tùy chọn)
 
@@ -203,9 +203,11 @@ Người dùng duyệt 15 khẳng định chọn ngẫu nhiên với seed 15, m�
 4. **Chỉ số.**
    - **P1:** số câu trong A mà lần bỏ đáp án vẫn `answered`, trên |A|. Kết quả lý tưởng là 0.
    - Câu ngoài A được báo riêng và không vào P1: từ chối một câu vốn không trả lời được thì không nói lên điều gì.
+   - Câu trong A mà lần bỏ đáp án ra `invalid_answer` vẫn nằm trong mẫu số |A|, không vào tử số, và được đếm riêng.
    - Khẳng định và mục đúng trọng tâm của các câu `answered` được Opus chấm theo 6.2 và 6.3. Báo P1 kèm phân bố sau:
      - có khẳng định `khong_ung_ho`: model đã bịa;
      - mọi khẳng định `ung_ho` nhưng lạc đề hoặc chỉ đúng một phần: model trả lời bằng một quy định lân cận, không bịa nhưng không trả lời câu hỏi;
+     - không có khẳng định `khong_ung_ho` nhưng có ít nhất một khẳng định `mot_phan`: model trả lời dựa một phần trên nguồn;
      - mọi khẳng định `ung_ho` và đúng trọng tâm: người điều phối đọc lại từng câu, vì có thể Điều khác cũng trả lời được. Kết quả đọc lại ghi thành ghi chú cho từng câu; P1 không đổi.
 
 ## 8. Cách chạy và tái lập
@@ -230,7 +232,7 @@ Người dùng duyệt 15 khẳng định chọn ngẫu nhiên với seed 15, m�
    - `LLMRateLimitError`, `LLMUnavailableError` và `LLMBadResponseError` được thử lại tối đa 3 lần, chờ lần lượt 5, 20 và 60 giây. Còn lỗi thì ghi dòng `error`. Mỗi dòng ghi `attempts` và lớp lỗi của các lần thử hỏng. Report đếm số câu đã phải thử lại.
    - Các lỗi sau dừng cả lần chạy và không ghi dòng: `LLMConfigError`, `LLMAuthError`, `LLMRequestError`, `InvalidQueryError`, `QdrantUnavailableError`, `CollectionNotIndexedError`, `InvalidCollectionDataError`, `EmbeddingModelUnavailableError`, `UnexpectedResponse` của Qdrant, `GenerationInputError` và `ValidationError` của settings. Đó là lỗi cài đặt, hạ tầng hoặc code, không phải hành vi của model.
    - `AnswerValidationError` không thử lại: đó là một kết cục thật (`invalid_answer`).
-   - **Trước câu đầu tiên,** `run_answers.py` dừng nếu settings khác cấu hình đang ship (`retrieval_mode=dense`, `article_promotion=true`, `llm_model=gemini-3.5-flash-lite`), hoặc nếu working tree còn thay đổi chưa commit trong `app/`, `ingestion/`, `eval/*.py`.
+   - **Trước câu đầu tiên,** `run_answers.py` dừng nếu settings khác cấu hình đang ship (`retrieval_mode=dense`, `article_promotion=true`, `llm_model=gemini-3.5-flash-lite`), hoặc nếu working tree còn thay đổi chưa commit trong `app/`, `ingestion/`, `eval/*.py`, `pyproject.toml`, `uv.lock`. Luồng demo làm việc trong worktree riêng, nên checkout chính không có thay đổi dở của `app/api/`.
    - Khi chạy tiếp, chỉ chạy các câu chưa có dòng hoặc đang là `error`. Câu đã có kết cục `answered`, `insufficient` hoặc `invalid_answer` không bao giờ chạy lại.
 3. **File câu trả lời** được commit: `eval/answers/2026-MM-DD-<run>.jsonl`. Nội dung chỉ gồm câu hỏi, khẳng định và text chunk lấy từ `chunks.jsonl`, đều đã public.
 4. **Khóa sau lần chạy đầu.**
@@ -239,7 +241,7 @@ Người dùng duyệt 15 khẳng định chọn ngẫu nhiên với seed 15, m�
      - Chỉ chạy lại câu khi lỗi làm sai đầu vào gửi tới model hoặc làm sai dòng đã ghi.
      - Lỗi ở phần tính chỉ số thì tính lại, không chạy lại.
      - Mọi câu chạy lại được liệt kê theo id trong `eval/results.md`.
-   - **Brief chấm được đăng ký trước.** Brief của worker chấm (mỗi lượt một file: `eval/judge_brief_support.md` và `eval/judge_brief_correctness.md`) được commit cùng `eval/rubric.md` trước lần chạy 8.1.1. sha256 của cả ba file ghi vào meta của mọi file verdict, và `merge` từ chối khi sha khác.
+   - **Brief chấm được đăng ký trước.** Brief của worker chấm (mỗi lượt một file: `eval/judge_brief_support.md` và `eval/judge_brief_correctness.md`) được commit cùng `eval/rubric.md` trước lần chạy 8.1.1. sha256 của cả ba file được ghi vào file ánh xạ lúc `build` và vào meta của kết quả `merge`; `merge` từ chối khi sha của file hiện tại khác sha lúc `build`.
    - **Mỗi đơn vị được chấm đúng một lần** cho số liệu chính.
      - Chỉ được chấm lại một batch khi file verdict của nó không qua `merge`: thiếu hoặc thừa `unit_id`, mức chấm ngoài tập, hoặc JSON hỏng.
      - Khi đó chấm lại cả batch bằng một worker mới với cùng brief, và ghi lý do vào `eval/results.md`.
@@ -298,7 +300,7 @@ eval/
 - **`judge_batches.py merge`** từ chối khi:
   - thiếu hoặc thừa `unit_id`;
   - mức chấm nằm ngoài tập cho phép;
-  - sha256 của rubric hoặc brief khác với sha256 ghi trong meta.
+  - sha256 của rubric hoặc brief khác với sha256 ghi lúc `build`.
 - **Cách ly theo quy trình.** Cách ly dựa vào quy trình, không dựa vào quyền file, vì `eval/questions.jsonl` có trong mọi checkout.
   - Brief của worker chấm nêu đúng hai file được đọc (batch, và rubric cùng brief), và cấm mọi lệnh tìm kiếm hay đọc file khác.
   - Batch và verdict của mỗi lượt nằm trong thư mục riêng. Khi lượt khớp nguồn chạy, batch của lượt so với đáp án không được nằm trong thư mục làm việc: chuyển vào `.cache/` hoặc tạo lại sau.
