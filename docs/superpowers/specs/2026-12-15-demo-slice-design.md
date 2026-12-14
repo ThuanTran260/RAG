@@ -9,7 +9,7 @@
 Luồng này nhắm tới ba tiêu chí ở `KE_HOACH_RAG.md` §1:
 
 - mục 1: trích dẫn bấm vào xem được nguyên văn;
-- mục 4: chạy bằng một lệnh `docker compose up`;
+- mục 4: chạy bằng một lệnh `docker compose -f docker-compose.demo.yml up`;
 - phần "link demo" của mục 5.
 
 README và video của mục 5 không thuộc luồng này.
@@ -39,7 +39,7 @@ Người đọc CV mở link demo trước khi đọc README, nhưng hiện dự
    - thẻ trích dẫn bấm vào mở nguyên văn Điều;
    - các cảnh báo mà `ask` đang in;
    - các trạng thái từ chối, quá giới hạn và lỗi.
-4. **`docker-compose.yml` gồm ba service `api`, `qdrant`, `web`.** Từ một bản clone mới, có `.env` chứa khóa Gemini, chạy `docker compose up` là dùng được. Lần đầu có thể mất vài phút để tải model và index.
+4. **`docker-compose.demo.yml` gồm ba service `api`, `qdrant`, `web`.** Từ một bản clone mới, có `.env` chứa khóa Gemini, chạy `docker compose -f docker-compose.demo.yml up` là dùng được. `docker-compose.yml` của dev giữ nguyên. Lần đầu có thể mất vài phút để tải model và index.
 5. **Container `api` không gắn với host nào:**
    - cấu hình đi qua biến môi trường;
    - cổng lấy từ `PORT`;
@@ -73,7 +73,7 @@ Phần đo của Tuần 5 phải chạy đúng cấu hình đang ship.
 - Sau mốc đó, chỉ `eval/` mở băng. `app/rag/`, `app/core/`, `ingestion/` và `data/processed/` vẫn đóng băng cho tới khi các lần chạy 8.1.2 và 8.1.3 của giai đoạn 2 Tuần 5 được commit (spec Tuần 5, mục 8.5). Trong suốt thời gian đó, không phiên bản package nào đang có trong `uv.lock` được đổi hay xóa.
 - Thay đổi cần làm ở các thư mục đóng băng được ghi vào mục "Sau khi mở băng" của plan. Mục này đã có các việc sau:
   - gộp phần điều phối của `ask.py` với `app/api/`;
-  - `ingestion/index.py:183` và `ingestion/download_model.py:52` in nguyên `ValidationError` (N13);
+  - `ingestion/index.py:182-183` và `ingestion/download_model.py:52-53` in nguyên `ValidationError` (N13);
   - `connect()` (`app/rag/store.py`) chỉ nhận `url=` (N7).
 - Cấu hình mới của API nằm trong `ApiSettings(BaseSettings)` ở `app/api/`, không nằm trong `app/core/config.py`. `ApiSettings` đọc cùng `.env`, đặt `extra="ignore"`. `tests/conftest.py` cô lập biến môi trường của nó giống `SETTINGS_ENV_NAMES`.
 
@@ -88,7 +88,7 @@ Phần đo của Tuần 5 phải chạy đúng cấu hình đang ship.
   Việc này làm trước lần chạy 8.1.1 của Tuần 5. Sau đó người điều phối kiểm `git diff uv.lock`: chỉ được thêm package, không được đổi phiên bản nào đang có, vì Tuần 5 đo trong cùng venv (spec Tuần 5, mục 8.5).
 - Text tiếng Việt chuẩn hóa NFC. Console Windows không dùng UTF-8 phải chạy được.
 - Văn bản pháp lý hiển thị lấy từ dữ liệu (`data/processed/`, payload Qdrant), không lấy từ chữ do mô hình viết.
-- **Không đụng Qdrant của checkout chính.** Phần nghiệm thu compose chạy ở worktree riêng với `COMPOSE_PROJECT_NAME=ragdemo`. Service `qdrant` của demo không publish cổng ra máy chủ, chỉ `api` nói chuyện với nó. Lúc Tuần 5 có thể đang chạy, không được dừng, khởi động lại hay chiếm `127.0.0.1:6333` của checkout chính.
+- **Không đụng Qdrant của checkout chính.** Stack demo nằm trong file riêng `docker-compose.demo.yml`, đầu file đặt `name: ragdemo`, nên project compose, volume và network của nó tách khỏi stack dev. Phần nghiệm thu chạy ở worktree riêng. Service `qdrant` của demo không publish cổng ra máy chủ, chỉ `api` nói chuyện với nó. Lúc Tuần 5 có thể đang chạy, không được dừng, khởi động lại hay chiếm `127.0.0.1:6333` của checkout chính.
 
 ## 4. Hiện trạng đã kiểm chứng (15/12/2026, `main` tại `ea99cc6`, đã đối chiếu lại bởi review Opus)
 
@@ -230,19 +230,19 @@ Câu hỏi chỉ được ghi khi `LOG_QUESTIONS=true`, mặc định `false`. L
   Xong các bước đó mới khởi động uvicorn.
 - **Cấu hình môi trường.** `environment:` đặt `QDRANT_URL=http://qdrant:6333`; giá trị này ghi đè `env_file`. `env_file: .env` chỉ dành cho `api`, không đưa cho `web` hay `qdrant`.
 - **Cổng và health check.** Publish `127.0.0.1:8000:8000`. Healthcheck dùng Python (`urllib`) vì image slim không có curl, với `start_period` đủ dài cho bước index bằng CPU.
-- **Sai lệch số học.** Index được dựng lại bằng CPU trong container, nên vector có thể lệch nhỏ so với index đã đo, và thứ tự ở các ca gần hòa điểm có thể khác. README ghi rõ: "index dựng lại bằng CPU; cùng code, model và k".
+- **Sai lệch số học.** Index được dựng lại bằng CPU trong container, nên vector có thể lệch nhỏ so với index đã đo, và thứ tự ở các ca gần hòa điểm có thể khác. `docs/demo.md` ghi rõ: "index dựng lại bằng CPU; cùng code, model và k".
 
 **Service `qdrant`:** image `qdrant/qdrant:v1.20.1` (đúng phiên bản trong `docker-compose.yml` hiện tại), có volume riêng của project compose, không publish cổng.
 
 **Service `web`:** build với build arg `NEXT_PUBLIC_API_URL=http://localhost:8000`, tức địa chỉ trình duyệt thấy được, không phải `http://api:...`. Chạy bản build production, publish `127.0.0.1:3000:3000`.
 
-**`.dockerignore`** liệt kê ít nhất: `.env`, `.env.*` trừ `.env.example`, `data/raw/`, `.cache/`, `.venv/`, `web/node_modules`, `web/.next`, `qdrant_storage/`. Nghiệm thu: `docker compose run --rm api ls -a /app /app/data` không thấy `.env` và không thấy `raw`.
+**`.dockerignore`** liệt kê ít nhất: `.env`, `.env.*` trừ `.env.example`, `data/raw/`, `.cache/`, `.venv/`, `web/node_modules`, `web/.next`, `qdrant_storage/`. Nghiệm thu: `docker compose -f docker-compose.demo.yml run --rm api ls -a /app /app/data` không thấy `.env` và không thấy `raw`.
 
-**Việc phụ.** Cập nhật ghi chú đã cũ trong `docker-compose.yml` (dòng nói api và web sẽ thêm ở Tuần 8). Khai báo mọi biến mới trong `.env.example` kèm mặc định: `MAX_QUESTION_CHARS`, `MAX_BODY_BYTES`, `LLM_DAILY_CAP`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY`, `MAX_CONCURRENT_CHATS`, `TRUSTED_PROXY_HOPS`, `CORS_ORIGINS`, `LOG_QUESTIONS`, `API_DOCS`, `PORT`.
+**Việc phụ.** `docker-compose.yml` của dev giữ nguyên service `qdrant` và hai cổng `127.0.0.1:6333`, `127.0.0.1:6334`, vì CLI dev và Tuần 5 dùng chúng. Chỉ sửa ghi chú đã cũ (dòng nói api và web sẽ thêm ở Tuần 8) thành một dòng trỏ tới `docker-compose.demo.yml`. Khai báo mọi biến mới trong `.env.example` kèm mặc định: `MAX_QUESTION_CHARS`, `MAX_BODY_BYTES`, `LLM_DAILY_CAP`, `RATE_LIMIT_PER_MINUTE`, `RATE_LIMIT_PER_DAY`, `MAX_CONCURRENT_CHATS`, `TRUSTED_PROXY_HOPS`, `CORS_ORIGINS`, `LOG_QUESTIONS`, `API_DOCS`, `PORT`.
 
-**Tiêu chí nghiệm thu.** Trong một worktree sạch với `COMPOSE_PROJECT_NAME=ragdemo`:
+**Tiêu chí nghiệm thu.** Trong một worktree sạch:
 1. chép `.env.example` thành `.env` rồi điền khóa;
-2. chạy `docker compose up`;
+2. chạy `docker compose -f docker-compose.demo.yml up`;
 3. `http://localhost:3000` phải trả lời được một câu ngoài bộ đánh giá và hiện được nguyên văn Điều.
 
 ## 8. Deploy (task riêng, chờ người dùng quyết)
@@ -293,7 +293,7 @@ Lưu ý khi dùng các số này: spike chạy torch 2.13.0 trên Windows và d�
   - `TRUSTED_PROXY_HOPS` (0, đủ N, thiếu phần tử); gom IPv6 theo /64; dọn mục đã hết hạn;
   - `/articles` ngoài khoảng; `/health` giữ 503 khi cấu hình sai (từng setting);
   - nguồn có `article` lấy đúng từ `retrieved`; `unsupported_articles` được giữ lại.
-- **Test chạy thật:** một `POST /chat` thật với một câu ngoài bộ đánh giá. Test này gắn nhãn cả `integration` lẫn `llm` (cần `RAG_LIVE_LLM=1`, `tests/conftest.py:52`) và cần người dùng xác nhận trước mỗi lần chạy.
+- **Test chạy thật:** một `POST /chat` thật với một câu ngoài bộ đánh giá. Test này gắn nhãn cả `integration` lẫn `llm` (cần `RAG_LIVE_LLM=1`, `tests/test_llm_live.py:24`) và cần người dùng xác nhận trước mỗi lần chạy.
 - **`web`:**
   - `npm run lint`, `npm run build` và kiểm kiểu TypeScript phải sạch;
   - test cho bộ đọc SSE (khung bị cắt, CRLF) và các trạng thái hiển thị;
@@ -317,6 +317,11 @@ Lưu ý khi dùng các số này: spike chạy torch 2.13.0 trên Windows và d�
 - **Index cho compose:** dựng lại bằng CPU trong container (người điều phối quyết, theo câu Q2 của review). Phương án dùng đúng vector đã đo để lại cho task deploy một container.
 - **Các giá trị mặc định ở mục 5:** SSE theo bước, `search_only`, giới hạn theo IP, trần, kích thước body, độ dài câu, `LOG_QUESTIONS=false`, tắt trang `/docs`. Người điều phối quyết, đổi được bằng biến môi trường.
 - **Cách duyệt:** người dùng yêu cầu Opus review rồi giao cho Sonnet làm (15/12/2026).
+- **Bổ sung từ plan** (người điều phối chấp nhận ngày 15/12/2026; các mục 5.1 và 5.2 hiểu theo những điểm này):
+  - `result` có thêm `checked_at` và `message` (thông báo của `search_only`, `null` ở hai trạng thái còn lại);
+  - khi startup chưa xong, `/chat` trả 503 `not_ready` trước bước giới hạn theo IP;
+  - `/health` kiểm thêm số điểm của collection bằng 676, và danh sách cấu hình kiểm khi khởi động có `qdrant_collection`.
+- **File compose riêng cho demo** (`docker-compose.demo.yml`, `name: ragdemo`): người điều phối quyết ngày 15/12/2026, sau khi plan chỉ ra rằng bỏ cổng 6333 khỏi `docker-compose.yml` sẽ làm gãy CLI dev và Tuần 5 sau khi merge. Phương án override bị git-ignore bị loại vì checkout chính sẽ mất cổng nếu thiếu file override.
 
 ## 12. Nguồn
 
