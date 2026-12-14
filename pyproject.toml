@@ -15,7 +15,18 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+api = [
+    "fastapi>=0.168.1",
+    "uvicorn>=0.57.0",
+]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+default-groups = ["dev", "api"]
 
 [tool.uv.sources]
 torch = [
