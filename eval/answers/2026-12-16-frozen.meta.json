@@ -1,0 +1,39 @@
+{
+  "commit": "1cf227b3701d1dc61c138c943aaded48c4d677a2",
+  "mode": "normal",
+  "retrieval_mode": "dense",
+  "article_promotion": true,
+  "collection": "labor_law_vn__baai-bge-m3--d790e737453c",
+  "collection_points": 676,
+  "k": 5,
+  "retrieve_k": null,
+  "kept": null,
+  "requested_model": "gemini-3.5-flash-lite",
+  "response_models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "packages": {
+    "torch": "2.14.1+cu126",
+    "sentence-transformers": "6.3.0",
+    "qdrant-client": "1.20.0",
+    "google-genai": "3.3.0"
+  },
+  "questions_digest": "577b8392afeb",
+  "rubric_sha256": "ea202886935871282378877dce41ba579ccc0e9a39df7f03bbc974cc7be26ac0",
+  "brief_support_sha256": "a61a3d54e69e695d10e5a3851587e5c276499e95b601a8fe2284f0074b7947e4",
+  "brief_correctness_sha256": "06a7e67aea91d18dfad873ef57d4fffe75f494a37b51b5785d1ac0ff75dca0b6",
+  "invocations": [
+    {
+      "started": "2026-12-15T19:09:53+00:00",
+      "finished": "2026-12-15T19:24:29+00:00",
+      "ran": 127
+    }
+  ],
+  "outcomes": {
+    "answered": 100,
+    "insufficient": 27,
+    "invalid_answer": 0,
+    "error": 0
+  },
+  "phase2_violations": null
+}
