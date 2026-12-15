@@ -1,0 +1,11 @@
+{
+  "pass": "correctness",
+  "answers": "eval/answers/2026-12-16-frozen.jsonl",
+  "answers_sha256": "23f7a7e838ac9565c797f16bfe0afef9ab20ab7d1c2d5904caf15ab3af26342c",
+  "rubric_sha256": "ea202886935871282378877dce41ba579ccc0e9a39df7f03bbc974cc7be26ac0",
+  "brief_support_sha256": "a61a3d54e69e695d10e5a3851587e5c276499e95b601a8fe2284f0074b7947e4",
+  "brief_correctness_sha256": "06a7e67aea91d18dfad873ef57d4fffe75f494a37b51b5785d1ac0ff75dca0b6",
+  "units": 20,
+  "batches": 1,
+  "merged_at": "2026-12-15T19:28:46+00:00"
+}
