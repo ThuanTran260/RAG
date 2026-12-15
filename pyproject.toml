@@ -51,3 +51,5 @@ addopts = "-m 'not integration and not llm' --strict-markers"
 
 [tool.ruff]
 line-length = 100
+# Markdown code blocks in docs/ are illustrative, not source; ruff 0.17 formats them by default.
+extend-exclude = ["*.md"]
