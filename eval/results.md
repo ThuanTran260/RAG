@@ -174,3 +174,68 @@ def strip_marks(text: str) -> str:
 **Kiểm tra file câu hỏi:**
 
 - 127 dòng, id, nhóm, gold id và gold article trùng `eval/questions.jsonl`; đúng 45 trường `question` khác, đều thuộc paraphrase; 0 câu bỏ dấu còn ký tự trên U+007F; 0 cặp câu paraphrase bỏ dấu trùng nhau.
+
+## Tuần 5: chất lượng câu trả lời
+
+Giai đoạn 1. Luật và định nghĩa: `docs/superpowers/specs/2026-11-29-week5-answer-eval-design.md`, mục 5, 6.7 và 8.5. Mọi số dưới đây lấy từ `eval/answers/2026-12-16-frozen.report.txt`, `eval/answers/2026-12-16-frozen.verdicts-correctness-repeat.agreement.txt`, `eval/answers/2026-12-16-frozen.meta.json` và hai file `eval/answers/2026-12-16-frozen.verdicts-correctness*.meta.json`; seed lấy từ spec 6.7 và 9. Không tính lại tay. Các ô của giai đoạn 2 (M2, M2-câu, M3, P1) chưa đo. Chấm bằng model, chưa có người duyệt.
+
+### 1. Lần chạy 8.1.1
+
+- **Commit của bản spec đã duyệt (điểm khóa):** `1ebb314`.
+- **Commit chạy (commit giai đoạn 1):** `1cf227b` (trường `commit` trong `eval/answers/2026-12-16-frozen.meta.json`). Commit lưu dữ liệu của lần chạy: `033193e`. Commit lưu verdict chấm so với đáp án: `2bae959`.
+- **Bộ câu:** digest `577b8392afeb`, 127 câu. **Ngày chạy:** 16/12/2026 giờ Việt Nam (UTC+7); meta ghi `started` 2026-12-15T19:09:53+00:00, `finished` 2026-12-15T19:24:29+00:00.
+- **Cấu hình:** dense, `article_promotion = true`, `k = 5`, collection `labor_law_vn__baai-bge-m3--d790e737453c` (676 point). Model yêu cầu và model phản hồi đều là `gemini-3.5-flash-lite`.
+- **Một lần gọi `run_answers`**, không chạy tiếp, không xóa dòng cuối bị cắt dở nào. Không câu nào chạy lại.
+- **Thử lại trong lần chạy (spec 8.2):** 20 câu phải thử lại (`LLMRateLimitError` 3 lần hỏng, `LLMUnavailableError` 23 lần hỏng); mọi câu kết thúc không ở trạng thái `error`. Đây là thử lại trong cùng lần gọi, không phải chạy lại câu.
+
+### 2. Số liệu (đăng ký trước: spec 5, 6.7)
+
+- **Kết cục của 127 câu:** answered 100, insufficient 27, `invalid_answer` 0, `error` 0.
+- **M5**, đúng so với đáp án và trích đúng Điều, trên 102 câu in-scope: 100/102 = 0,980 [0,931; 0,998].
+- **M4**, đúng so với đáp án, trên 102 câu in-scope: 100/102 = 0,980 [0,931; 0,998].
+- **M1**, trích đúng Điều, trên 102 câu in-scope (`insufficient` và `invalid_answer` tính là sai): 100/102 = 0,980 [0,931; 0,998].
+- **M1k**, trích đúng Khoản, trên 102 câu in-scope: 100/102 = 0,980 [0,931; 0,998].
+- **R-đúng**, câu out_of_scope bị từ chối, trên 25 câu: 25/25 = 1,000 [0,863; 1,000].
+- **R-nhầm**, câu in-scope bị từ chối, trên 102 câu: 2/102 = 0,020 [0,002; 0,069].
+- **Câu answered có `unsupported_articles`:** 0/100 = 0,000.
+- **Ngữ cảnh có liên quan** (đo tự động, spec 5.7; Điều đúng nằm trong `retrieved`): 102/102 = 1,000. Đúng như dự kiến của spec, số này gần trần nên không phân biệt được cấu hình.
+- **Phân bố M4** trên các câu đã chấm: `dung` 100, `thieu` 0, `sai` 0; chưa chấm 0.
+- **Độ ổn định của model chấm so với đáp án** (chấm lặp 20 câu, seed 7): 20/20 cùng mức. Mọi verdict của lượt đầu đều là `dung`, nên mẫu lặp không có câu `thieu` hay `sai` để so. Chỉ để báo cáo, số chính lấy từ lượt chấm đầu.
+
+### 3. Hai câu in-scope bị từ chối
+
+`q020` và `q080` (cả hai thuộc nhóm `paraphrase`) có kết cục `insufficient`. Hai câu này là nguyên nhân duy nhất của M1, M1k, M4 và M5 = 100/102 và của R-nhầm = 2/102. Cả hai không phải `invalid_answer` hay `error`.
+
+### 4. Luật mở thử nghiệm reranker (spec 5.6)
+
+|F| = 0, tức không có câu in-scope đã trả lời mà M1 sai. Số câu có Điều đúng trong `retrieved` nhưng không ở hạng 1 là 0. Luật cần |F| ≥ 5 và ít nhất 5 câu như vậy, nên thử nghiệm reranker không mở; reranker ở lại backlog.
+
+### 5. Chấm so với đáp án: file, chấm lặp, cách ly
+
+- **Lượt chấm so với đáp án:** 100 đơn vị (mọi câu in-scope answered), 3 batch, merge qua kiểm tra thiếu hoặc thừa `unit_id`, mức chấm và sha256. Chấm lặp: 20 câu chọn với seed 7, 1 batch, một worker Opus mới.
+- **Rubric và hai brief không đổi:** sha256 của `eval/rubric.md`, `eval/judge_brief_support.md` và `eval/judge_brief_correctness.md` giống nhau trong `.meta.json` của lần chạy và của cả hai file verdict, và giống sha256 của file hiện tại. `git diff 1cf227b HEAD` trên ba file này rỗng.
+- **Chấm lại do vi phạm cách ly (spec 9).** Vòng 1 có cả ba worker tự khai đã vi phạm allow-list:
+  - `correctness-03` (worker đầu tiên `ctx_2312bc4da9d6`) chạy lệnh shell `cat` trên brief và batch, ngoài allow-list; worker tự khai. File verdict bị xóa, batch được chấm lại bằng worker mới.
+  - `correctness-01` (`ctx_9bef5967ae7f`) và `correctness-02` (`ctx_3c53a1a3af69`) vi phạm tương tự, cũng tự khai: chạy shell `cat` trên brief trước khi đọc quy tắc tool của brief; `correctness-02` còn chạy `wc -c` trên batch và `ls` trên thư mục verdict. Cả ba file verdict của vòng 1 bị xóa khi chưa đọc.
+  - Lần chấm lại đầu tiên của `correctness-03` (`ctx_ed8b6d52db82`) bị dừng trước khi xong, vì vi phạm vòng 1 hóa ra ảnh hưởng cả ba batch và tin nhắn giao việc đã được đổi, nên worker này đã khởi động bằng tin nhắn cũ; không file verdict nào của worker này được dùng.
+- **Đổi quy trình, không đổi tiêu chí:** tin nhắn giao việc nay thêm câu "Đọc ba file bằng tool Read; không dùng shell (cat, type, ls, wc) để đọc hay liệt kê file." Cả ba batch được chấm lại bằng worker mới. Rubric và hai brief không bị sửa.
+- **Transcript vòng 2** (`correctness-01` ↔ `ctx_641ccc44039a`, `correctness-02` ↔ `ctx_9e3d5254bbf3`, `correctness-03` ↔ `ctx_391cc05a2e7d`) được kiểm bằng `worker-read --source transcript --full`: chỉ có `Skill` `orchestration`, lệnh `orca`, `Read` ba file được phép và một `Write` vào đường dẫn verdict.
+- **Mẫu chấm lặp** (seed 7, n = 20) do worker `ctx_716da038d5b7` chấm; transcript nằm trong allow-list.
+- **Mốc thời gian:** các mốc là đồng hồ máy như đã ghi (`merged_at` của lượt chấm so với đáp án là 19:27:40 UTC = 02:27:40 giờ Việt Nam, của lượt chấm lặp là 19:28:46 UTC = 02:28:46 giờ Việt Nam). Các worker chạy song song; tám tác vụ chấm (ba của vòng 1, một lần chấm lại bị dừng, ba của vòng 2, một lần chấm lặp) được giữ trong run Orca `run_19b4aefb0acb`.
+- **N1 (ghi chú để đọc audit):** `judge_batches.py` dùng lại cùng dãy `unit_id` (seed 29) giữa các lượt chấm và các lần chạy, nên cùng một id có thể là đơn vị khác nhau ở lượt khớp nguồn và lượt so với đáp án. Không thông tin nào lọt tới model chấm và `merge` vẫn kiểm tên batch cùng thành viên của batch; việc này chỉ buộc người đọc audit phải đọc kỹ hơn.
+
+### 6. Chỉ số phụ
+
+Các số sau do spec định nghĩa (5.2, 5.3, 5.4, 6.7) nhưng không gắn luật quyết định. Mục này không có số nào ngoài pre-registration, nên không có số thăm dò.
+
+- **M1x**, câu answered có nguồn ngoài Điều đáp án: 3/100 = 0,030.
+- **Theo nhóm** (M1 và M4 cho cùng số trên 102 câu; report không tách M1k và M5): direct 45/45 = 1,000; paraphrase 43/45 = 0,956; article_ref 12/12 = 1,000. Hai câu còn thiếu ở paraphrase là `q020` và `q080`; hai câu chưa đủ để kết luận nhóm paraphrase khó hơn.
+- **Mẫu số phụ trên câu in-scope answered:** M1 100/100 = 1,000; M1k 100/100 = 1,000; M4 100/100 = 1,000.
+
+### 7. Cổng eval truy xuất
+
+Không áp dụng: Tuần 5 không đổi chunking, truy xuất, reranker hay prompt, nên không chạy `eval/run_eval.py` và không thêm dòng vào bảng đầu file.
+
+### 8. Còn lại cho giai đoạn 2
+
+Chấm khớp nguồn (M2, M2-câu, M3), phép thử bỏ đáp án (P1) trên bộ câu mới, và người duyệt 15 khẳng định nếu có. Bộ 127 câu cũng là bộ chọn cấu hình ở Tuần 4, nên số liệu giai đoạn 1 có thể lạc quan.

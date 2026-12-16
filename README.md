@@ -6,7 +6,7 @@ Hệ thống dùng RAG (retrieval-augmented generation, thuật ngữ của Lewi
 
 > Thông tin chỉ mang tính tham khảo, không thay thế tư vấn pháp lý. Câu trả lời do mô hình ngôn ngữ (AI) tạo ra, có thể sai; hãy đối chiếu với nguyên văn Điều/Khoản được trích.
 
-**Trạng thái:** xong Tuần 1–4: dữ liệu và chunking, Qdrant và truy xuất dense, lệnh `ask` sinh câu trả lời có trích dẫn, bộ đánh giá 127 câu cùng baseline dense, và thử nghiệm hybrid search cùng promotion số Điều (Tuần 4 giữ dense, bật promotion). Chất lượng câu trả lời của `ask` chưa được đo: các lần chạy thật ngày 15/11/2026 chỉ là kiểm tra bằng mắt; phép đo thuộc Tuần 5. Kế hoạch chi tiết xem tại [KE_HOACH_RAG.md](KE_HOACH_RAG.md).
+**Trạng thái:** xong Tuần 1–4: dữ liệu và chunking, Qdrant và truy xuất dense, lệnh `ask` sinh câu trả lời có trích dẫn, bộ đánh giá 127 câu cùng baseline dense, và thử nghiệm hybrid search cùng promotion số Điều (Tuần 4 giữ dense, bật promotion). Tuần 5 giai đoạn 1 đã đo chất lượng câu trả lời trên bộ 127 câu đóng băng: M5 = 100/102 (Opus chấm so với đáp án; trích đúng Điều đo tự động), xem mục [Chất lượng câu trả lời](#chất-lượng-câu-trả-lời). Giai đoạn 2 (khớp nguồn M2, M3 và phép thử bỏ đáp án P1) chưa đo. Kế hoạch chi tiết xem tại [KE_HOACH_RAG.md](KE_HOACH_RAG.md).
 
 ## Cách chạy
 
@@ -144,6 +144,39 @@ R@1 và MRR@10 mức Điều. Luật chốt được ghi trước khi đo.
 
 Chi tiết, guard cho câu trực tiếp và danh sách câu tụt hạng: mục "Tuần 4: hybrid và promotion số Điều (pre-registration)" trong [eval/results.md](eval/results.md).
 
+## Chất lượng câu trả lời
+
+Giai đoạn 1 của Tuần 5: chạy `ask` đúng cấu hình đang ship (dense + promotion số Điều, `k = 5`, `gemini-3.5-flash-lite`) trên 127 câu của bộ `577b8392afeb`, đúng một lần, ngày 16/12/2026. Mẫu số chính là 102 câu trong phạm vi (in-scope); câu bị từ chối và câu chưa chấm tính là không đúng. Định nghĩa và luật chốt nằm ở [spec Tuần 5](docs/superpowers/specs/2026-11-29-week5-answer-eval-design.md), mục 5 và 6.7.
+
+Opus chấm so với đáp án; trích đúng Điều đo tự động. Khoảng là Clopper–Pearson hai phía 95 %.
+
+| Chỉ số | Kết quả | Khoảng 95 % |
+|---|---|---|
+| **M5**: đúng so với đáp án và trích đúng Điều, trên 102 câu in-scope | 100/102 = 0,980 | [0,931; 0,998] |
+| M4: đúng so với đáp án, trên 102 câu in-scope | 100/102 = 0,980 | [0,931; 0,998] |
+| M1: trích đúng Điều, trên 102 câu in-scope | 100/102 = 0,980 | [0,931; 0,998] |
+| M1k: trích đúng Khoản, trên 102 câu in-scope | 100/102 = 0,980 | [0,931; 0,998] |
+| R-đúng: câu ngoài phạm vi bị từ chối, trên 25 câu | 25/25 = 1,000 | [0,863; 1,000] |
+| R-nhầm: câu in-scope bị từ chối, trên 102 câu | 2/102 = 0,020 | [0,002; 0,069] |
+| M2: khẳng định được nguồn ủng hộ | chưa đo | chưa đo |
+| M2-câu: câu có mọi khẳng định được nguồn ủng hộ | chưa đo | chưa đo |
+| M3: câu trả lời đúng trọng tâm | chưa đo | chưa đo |
+| Ngữ cảnh có liên quan (đo tự động, Điều đúng trong `retrieved`), trên 102 câu in-scope | 102/102 = 1,000 | không có |
+| P1: phép thử bỏ đáp án | chưa đo | chưa đo |
+
+- **Kết cục của 127 câu:** answered 100, insufficient 27, `invalid_answer` 0, `error` 0. Trong 100 câu in-scope đã trả lời, M4, M1 và M1k đều là 100/100 = 1,000; trong mọi câu đã trả lời, số câu có `unsupported_articles` là 0/100 = 0,000. Hai câu in-scope bị từ chối là nguyên nhân của 100/102 ở M1, M1k, M4 và M5, và của 2/102 ở R-nhầm; id từng câu ghi ở `eval/results.md`.
+- **Độ ổn định của model chấm:** chấm lặp 20 câu (seed 7) bằng một worker Opus mới ra cùng mức ở 20/20 câu. Mọi verdict của lượt đầu đều là `dung`, nên mẫu lặp không có câu `thieu` hay `sai` để so; số này chỉ để báo cáo, không đổi số chính.
+- **Reranker:** tập F (câu in-scope đã trả lời mà M1 sai) có |F| = 0 và có 0 câu mà Điều đúng nằm trong kết quả truy xuất nhưng không ở hạng 1, nên luật 5.6 không mở thử nghiệm reranker. Reranker ở lại backlog.
+- **Ngữ cảnh có liên quan:** 102/102 gần trần nên không phân biệt được các cấu hình với nhau (spec 5.7); model chấm không chấm mục này.
+- **Cách chấm:** chấm bằng model, chưa có người duyệt. Ở lượt này Opus thấy câu hỏi, text khẳng định và các chunk đáp án (`gold_ids`), không thấy chunk mà câu trả lời trích. M1 và M1k do code tính, không qua model chấm.
+
+Hai lưu ý khi đọc bảng:
+
+1. M1 tính đúng khi có ít nhất một nguồn thuộc Điều đáp án. Giai đoạn 1 chưa đo từng nguồn có ủng hộ từng khẳng định hay không (M2); độ đúng trọng tâm (M3) cũng chưa đo. Vì vậy M5 chưa nói rằng mọi khẳng định đều có căn cứ trong nguồn được trích.
+2. Bộ 127 câu cũng là bộ đã dùng để chọn cấu hình ở Tuần 4, nên số liệu có thể lạc quan. Phép thử bỏ đáp án ở giai đoạn 2 dùng câu mới.
+
+Chi tiết (commit, câu bị từ chối, cách ly lượt chấm, số theo nhóm) nằm ở mục "Tuần 5: chất lượng câu trả lời" trong [eval/results.md](eval/results.md); số liệu gốc ở `eval/answers/2026-12-16-frozen.report.txt`.
+
 ## Dữ liệu
 
 Bản hợp nhất 18/VBHN-VPQH ngày 12/02/2026 của Bộ luật Lao động 45/2019/QH14, kiểm tra hiệu lực ngày 13/11/2026. Nguồn gốc và checksum xem ở `data/raw/SOURCES.md`.
@@ -151,7 +184,7 @@ Bản hợp nhất 18/VBHN-VPQH ngày 12/02/2026 của Bộ luật Lao động 4
 ## Hạn chế đã biết
 
 1. Chưa nạp Nghị định 145/2020/NĐ-CP.
-2. Khoản quá ngắn như các khoản của Điều 124 thiếu nghĩa khi đứng riêng; sẽ so sánh chunk theo Khoản với theo Điều ở Tuần 5.
+2. Khoản quá ngắn như các khoản của Điều 124 thiếu nghĩa khi đứng riêng; so sánh chunk theo Khoản với theo Điều đã chuyển vào backlog (spec Tuần 5, mục 2).
 3. Khoản 1 và 2 Điều 219 chứa nguyên văn sửa đổi của luật khác, có thể gây nhiễu khi truy xuất.
 4. Chưa trích dẫn chiếu giữa các Điều và chưa lưu thông tin sửa đổi vào metadata.
 5. Truy xuất mới chỉ dùng dense vector. Câu hỏi về báo trước khi nghỉ việc xếp Điều 36 (quyền của người sử dụng lao động, điểm 0,7071) trên Điều 35 (quyền của người lao động, hạng 3, điểm 0,6800).
@@ -162,7 +195,7 @@ Bản hợp nhất 18/VBHN-VPQH ngày 12/02/2026 của Bộ luật Lao động 4
 10. Trích dẫn hợp lệ (mã `[S#]` có thật, nhãn lấy từ metadata) không chứng minh câu trả lời đúng hay được nguồn ủng hộ; hệ thống không kiểm tra điều đó.
 11. Cảnh báo số Điều chỉ là gợi ý đối chiếu, không phải kiểm chứng: nó so số Điều trong câu trả lời với Điều của các chunk đã truy xuất và với mọi số Điều được nhắc trong `context_text` của chúng, nên một số được nhắc trong nguồn sẽ không bị cảnh báo. Biểu thức nhận số có thể gom nhầm một số không phải số Điều vào danh sách, làm yếu cảnh báo.
 12. Nguyên văn hiển thị của chunk khoản (`text`) không gồm đoạn dẫn của Điều (đoạn nằm trước khoản đầu tiên); đoạn này chỉ nằm trong `context_text` gửi cho mô hình. Hãy mở Điều đầy đủ để đọc đủ ngữ cảnh.
-13. Chưa đo chất lượng câu trả lời hay độ trễ, chưa so sánh nhà cung cấp. Các lần chạy thật ngày 15/11/2026 (8 câu hỏi chạy tay qua `ask`, xem `eval/results.md`) chỉ là kiểm tra bằng mắt, không phải phép đo.
+13. Chất lượng câu trả lời mới đo giai đoạn 1 (mục Chất lượng câu trả lời): chấm bằng model, chưa có người duyệt, trên bộ 127 câu cũng là bộ chọn cấu hình ở Tuần 4. Chưa đo nguồn được trích có ủng hộ từng khẳng định không (M2), độ đúng trọng tâm (M3), phép thử bỏ đáp án (P1) và độ trễ; chưa so sánh nhà cung cấp.
 14. Một khẳng định chỉ gồm các ký tự định dạng Unicode vô hình (loại Cf) vẫn được coi là có nội dung, và các ký tự này không bị lọc khỏi khẳng định; chúng không thể thêm dòng hay tiêu đề nguồn, nhưng các ký tự điều khiển hướng văn bản (bidi, ví dụ U+202E) thuộc loại này có thể làm dòng khẳng định hiển thị sai thứ tự.
 15. Khi chưa cấu hình `LLM_API_KEY`, lệnh `ask` dừng sớm với một dòng lỗi (xem phần Sinh câu trả lời); `ask` không có chế độ không cần khóa (riêng `search` vẫn chạy được mà không cần khóa).
 16. Chống chèn chỉ thị: cách đóng gói JSON và prompt "dữ liệu, không phải chỉ thị" (`app/rag/prompts.py`) chỉ giảm rủi ro, không loại bỏ. Các test chỉ kiểm cấu trúc (nội dung độc không làm vỡ JSON và được giữ nguyên từng ký tự), không khẳng định mô hình không bị lừa. Chưa đo độ bền thật trước chỉ thị nằm trong câu hỏi hoặc trong văn bản truy xuất; việc đó chỉ đo được bằng eval với mô hình thật.

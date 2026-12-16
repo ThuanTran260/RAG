@@ -5,3 +5,7 @@
 *.docx binary
 *.doc binary
 *.pdf binary
+
+# Hashed by the Week 5 answer eval (spec 8.4): keep them byte-identical on every checkout
+eval/rubric.md text eol=lf
+eval/judge_brief_*.md text eol=lf

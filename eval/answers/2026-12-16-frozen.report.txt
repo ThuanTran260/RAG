@@ -1,0 +1,25 @@
+Chỉ số tự động (spec mục 5)
+- Kết cục: answered 100, insufficient 27, invalid_answer 0, error 0
+- Câu phải thử lại: 20 (lần hỏng: LLMRateLimitError 3, LLMUnavailableError 23)
+- M1, trích đúng Điều, trên câu in-scope answered: 100/100 = 1,000
+- M1 trên mọi câu in-scope (insufficient và invalid_answer tính là sai), khoảng 95 %: 100/102 = 0,980 [0,931; 0,998]
+  - direct: 45/45 = 1,000
+  - paraphrase: 43/45 = 0,956
+  - article_ref: 12/12 = 1,000
+- M1k, trích đúng Khoản, trên câu answered: 100/100 = 1,000
+- M1k trên mọi câu in-scope, khoảng 95 %: 100/102 = 0,980 [0,931; 0,998]
+- M1x, có nguồn ngoài Điều đáp án, trên câu answered: 3/100 = 0,030
+- R-đúng, out_of_scope bị từ chối, khoảng 95 %: 25/25 = 1,000 [0,863; 1,000]
+- R-nhầm, in-scope bị từ chối, khoảng 95 %: 2/102 = 0,020 [0,002; 0,069]
+- Câu answered có unsupported_articles: 0/100 = 0,000
+- Ngữ cảnh có liên quan (Điều đúng trong retrieved): 102/102 = 1,000
+- Cổng reranker: |F| = 0; có Điều đúng trong retrieved nhưng không ở hạng 1: 0; đủ điều kiện đề xuất thử nghiệm: không
+
+Đúng so với đáp án (spec 6.7)
+- M5, đúng so với đáp án và trích đúng Điều, trên câu in-scope, khoảng 95 %: 100/102 = 0,980 [0,931; 0,998]
+- M4, đúng so với đáp án, trên câu in-scope, khoảng 95 %: 100/102 = 0,980 [0,931; 0,998]
+- M4 trên câu in-scope answered: 100/100 = 1,000
+- Phân bố câu đã chấm: dung 100, thieu 0, sai 0; chưa chấm: 0
+  - direct: 45/45 = 1,000
+  - paraphrase: 43/45 = 0,956
+  - article_ref: 12/12 = 1,000
