@@ -164,8 +164,8 @@ Opus chấm so với đáp án; trích đúng Điều đo tự động. Khoảng
 | Ngữ cảnh có liên quan (đo tự động, Điều đúng trong `retrieved`), trên 102 câu in-scope | 102/102 = 1,000 | không có |
 | P1: phép thử bỏ đáp án | chưa đo | chưa đo |
 
-- **Kết cục của 127 câu:** answered 100, insufficient 27, `invalid_answer` 0, `error` 0. Trong 100 câu in-scope đã trả lời, M4, M1 và M1k đều là 100/100 = 1,000; số câu trả lời có `unsupported_articles` là 0/100 = 0,000. Hai câu in-scope bị từ chối là nguyên nhân của 100/102 ở M1, M1k, M4 và M5, và của 2/102 ở R-nhầm; id từng câu ghi ở `eval/results.md`.
-- **Độ ổn định của model chấm:** chấm lặp 20 câu (seed 7) bằng một worker Opus mới ra cùng mức ở 20/20 câu. Số này chỉ để báo cáo, không đổi số chính.
+- **Kết cục của 127 câu:** answered 100, insufficient 27, `invalid_answer` 0, `error` 0. Trong 100 câu in-scope đã trả lời, M4, M1 và M1k đều là 100/100 = 1,000; trong mọi câu đã trả lời, số câu có `unsupported_articles` là 0/100 = 0,000. Hai câu in-scope bị từ chối là nguyên nhân của 100/102 ở M1, M1k, M4 và M5, và của 2/102 ở R-nhầm; id từng câu ghi ở `eval/results.md`.
+- **Độ ổn định của model chấm:** chấm lặp 20 câu (seed 7) bằng một worker Opus mới ra cùng mức ở 20/20 câu. Mọi verdict của lượt đầu đều là `dung`, nên mẫu lặp không có câu `thieu` hay `sai` để so; số này chỉ để báo cáo, không đổi số chính.
 - **Reranker:** tập F (câu in-scope đã trả lời mà M1 sai) có |F| = 0 và có 0 câu mà Điều đúng nằm trong kết quả truy xuất nhưng không ở hạng 1, nên luật 5.6 không mở thử nghiệm reranker. Reranker ở lại backlog.
 - **Ngữ cảnh có liên quan:** 102/102 gần trần nên không phân biệt được các cấu hình với nhau (spec 5.7); model chấm không chấm mục này.
 - **Cách chấm:** chấm bằng model, chưa có người duyệt. Ở lượt này Opus thấy câu hỏi, text khẳng định và các chunk đáp án (`gold_ids`), không thấy chunk mà câu trả lời trích. M1 và M1k do code tính, không qua model chấm.

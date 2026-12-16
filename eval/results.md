@@ -200,7 +200,7 @@ Giai đoạn 1. Luật và định nghĩa: `docs/superpowers/specs/2026-11-29-we
 - **Câu answered có `unsupported_articles`:** 0/100 = 0,000.
 - **Ngữ cảnh có liên quan** (đo tự động, spec 5.7; Điều đúng nằm trong `retrieved`): 102/102 = 1,000. Đúng như dự kiến của spec, số này gần trần nên không phân biệt được cấu hình.
 - **Phân bố M4** trên các câu đã chấm: `dung` 100, `thieu` 0, `sai` 0; chưa chấm 0.
-- **Độ ổn định của model chấm so với đáp án** (chấm lặp 20 câu, seed 7): 20/20 cùng mức. Chỉ để báo cáo, số chính lấy từ lượt chấm đầu.
+- **Độ ổn định của model chấm so với đáp án** (chấm lặp 20 câu, seed 7): 20/20 cùng mức. Mọi verdict của lượt đầu đều là `dung`, nên mẫu lặp không có câu `thieu` hay `sai` để so. Chỉ để báo cáo, số chính lấy từ lượt chấm đầu.
 
 ### 3. Hai câu in-scope bị từ chối
 
